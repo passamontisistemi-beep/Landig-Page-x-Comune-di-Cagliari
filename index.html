@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cagliari Smart Guide</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #f2f4f8;
+}
+
+/* HEADER */
+.header {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px;
+  background: white;
+  position: sticky;
+  top: 0;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+
+/* HERO */
+.hero {
+  padding: 24px;
+  background: linear-gradient(135deg, #007aff, #00c6ff);
+  color: white;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: 26px;
+}
+
+.hero button {
+  margin-top: 15px;
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 14px;
+  background: white;
+  color: #007aff;
+  font-weight: bold;
+}
+
+/* CARD */
+.card {
+  background: white;
+  margin: 14px;
+  padding: 16px;
+  border-radius: 18px;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.06);
+}
+
+.card h3 {
+  margin: 6px 0;
+}
+
+.card button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  background: #007aff;
+  color: white;
+  margin-top: 10px;
+}
+
+/* STATUS */
+.status {
+  font-size: 13px;
+  color: gray;
+}
+
+/* LOADING */
+.loader {
+  padding: 10px;
+  text-align: center;
+  font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <strong>Cagliari Guide</strong>
+  <select onchange="changeLang(this.value)">
+    <option value="it">IT</option>
+    <option value="en">EN</option>
+  </select>
+</div>
+
+<div class="hero">
+  <h1 id="title">Scopri Cagliari</h1>
+  <p id="subtitle">partendo da dove sei</p>
+  <button onclick="findNearest()">Trova percorso vicino</button>
+</div>
+
+<div class="loader" id="loader">📍 Rilevamento posizione...</div>
+
+<div class="card">
+  <strong id="recommended">Consigliato per te</strong>
+  <h3>Cagliari in un giorno</h3>
+  <p class="status" id="distance">Attendere GPS...</p>
+  <button onclick="goToStart()">Portami allo start</button>
+</div>
+
+<script>
+let userLat = null;
+let userLng = null;
+
+// CONTENUTI
+const content = {
+  it: {
+    title: "Scopri Cagliari",
+    subtitle: "partendo da dove sei",
+    recommended: "Consigliato per te"
+  },
+  en: {
+    title: "Discover Cagliari",
+    subtitle: "starting from your location",
+    recommended: "Recommended for you"
+  }
+};
+
+// CAMBIO LINGUA
+function changeLang(lang) {
+  const t = content[lang];
+  document.getElementById("title").innerText = t.title;
+  document.getElementById("subtitle").innerText = t.subtitle;
+  document.getElementById("recommended").innerText = t.recommended;
+}
+
+// GEOLOCATION (ROBUSTA)
+function initGeolocation() {
+  if (!navigator.geolocation) {
+    document.getElementById("distance").innerText = "GPS non supportato";
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      userLat = pos.coords.latitude;
+      userLng = pos.coords.longitude;
+
+      document.getElementById("loader").style.display = "none";
+
+      calculateDistance();
+    },
+    (error) => {
+      document.getElementById("loader").innerText =
+        "⚠️ Attiva la posizione per usare la navigazione";
+    }
+  );
+}
+
+// DISTANZA
+function calculateDistance() {
+  const startLat = 39.2149;
+  const startLng = 9.1106;
+
+  const R = 6371;
+  const dLat = (startLat - userLat) * Math.PI/180;
+  const dLon = (startLng - userLng) * Math.PI/180;
+
+  const a =
+    Math.sin(dLat/2) ** 2 +
+    Math.cos(userLat*Math.PI/180) *
+    Math.cos(startLat*Math.PI/180) *
+    Math.sin(dLon/2) ** 2;
+
+  const distance = R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
+
+  const minutes = Math.round((distance * 1000) / 80);
+
+  document.getElementById("distance").innerText =
+    `🚶 ${minutes} minuti dallo start`;
+}
+
+// NAVIGAZIONE SICURA
+function goToStart() {
+  const startLat = 39.2149;
+  const startLng = 9.1106;
+
+  if (!userLat || !userLng) {
+    alert("Posizione non disponibile");
+    return;
+  }
+
+  const url = `https://www.google.com/maps/dir/?api=1&origin=${userLat},${userLng}&destination=${startLat},${startLng}&travelmode=walking`;
+
+  window.open(url, "_blank");
+}
+
+// UX
+function findNearest() {
+  if (!userLat) {
+    alert("Attendi il rilevamento posizione");
+    return;
+  }
+  alert("Percorso più vicino selezionato");
+}
+
+// INIT
+initGeolocation();
+</script>
+
+</body>
+</html>
